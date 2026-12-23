@@ -18,7 +18,7 @@ def read(name):
 def write(name, obj):
     (out/name).write_text(json.dumps(obj, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
 
-write('manifest.json', dict(manifest_version=1, name='七圣召唤单局助手', version='0.19.1',
+write('manifest.json', dict(manifest_version=1, name='七圣召唤单局助手', version='0.19.2',
       bgi_version='0.68.0', authors=[dict(name='luomanzha', links='https://github.com/luomanzha')],
       description='单人 NPC 对局，限优菈、丘丘岩盔王、黑蛇骑士。从五张初始手牌自动换牌、出战并打牌至结算。简中键鼠 1920×1080，F8 停止。',
       main='main.js', settings_ui='settings.json'))

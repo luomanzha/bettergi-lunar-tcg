@@ -38,7 +38,7 @@ console.log('PASS immediate opening, wrong screen and cancellation');
 
 // Simulate the BetterGI OCR, map and input APIs without opening the game.
 delete globalThis.dispatcher;
-let labels=[],destination='猫尾酒馆',title='',atPrince=false,icons=[],buttonX=[],events=[],hotkey,interrupt=false;
+let inside=false,labels=[],destination='猫尾酒馆',title='',atPrince=false,icons=[],buttonX=[],events=[],hotkey,interrupt=false;
 const row=(Text,X,Y)=>({Text,X:X-1,Y:Y-1,Width:2,Height:2,Dispose(){}});
 Object.assign(globalThis,{
  KeyMouseHook:class{OnKeyDown(fn){hotkey=fn}Dispose(){}},
@@ -53,7 +53,7 @@ Object.assign(globalThis,{
   }}},
   FindMulti(x){
    const item=x===49?row(title,100,130):x===1070?(atPrince?row('小王子',1150,520):null):
-    x===1310?row(labels.shift()||'',1390,510):x===1400?row(destination,1600,90):x===1690?row('优菈',1720,400):x===1490?row('传送',buttonX.shift(),980):assert.fail('unexpected OCR '+x);
+    x===800?(inside?row('「小王子」',948,230):null):x===1310?row(labels.shift()||'',1390,510):x===1400?row(destination,1600,90):x===1690?row('优菈',1720,400):x===1490?row('传送',buttonX.shift(),980):assert.fail('unexpected OCR '+x);
    return {Count:item?1:0,0:item};
   }
  }}
@@ -85,4 +85,5 @@ for(const stop of [true,false]){
  else{await start();assert.match(last,/导航结束/)}
  assert.deepEqual(events,route);
 }
+events=[];inside=true;atPrince=false;await start();assert.deepEqual(events,['+w','-w']);assert.match(last,/导航结束/);
 console.log('PASS skill OCR, read-only and navigation, unstable map, F8 key release');

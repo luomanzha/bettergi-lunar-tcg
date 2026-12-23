@@ -8,6 +8,10 @@ async function gotoTavern14(){
  if(await prince())return;
  const party=[1690,230,75,350];
  await expect14(party,/[一-鿿]{2}/,4000);
+ const overhead=async()=>(await read14([800,100,320,320])).find(v=>/^[「『“]?小王子[」』”]?$/.test(v.t));
+ const npc=await overhead();if(npc)await delay14(250);
+ if(!near(npc,npc&&await overhead(),15))await teleport();
+ async function teleport(){
  status14('前往猫尾酒馆 · 定位蒙德城');await pulse14();await genshin.moveMapTo(-867,2281,'蒙德');
  await delay14(500);await genshin.setBigMapZoomLevel(1.0);await delay14(650);
  await tap14(1000,645,950);
@@ -35,6 +39,7 @@ async function gotoTavern14(){
  if(!near(tp,await expect14([1490,935,411,142],/^传送$/,1500),12))throw Error('传送按钮位置变化');
  status14('传送到猫尾酒馆');await tap14(tp.x,tp.y,2600);
  await expect14(party,/[一-鿿]{2}/,32000);await delay14(1200);
+ }
  status14('走近小王子 · 等待对话提示');
  for(let i=0;i<10;i++){
   if(await prince())return;
