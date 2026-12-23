@@ -18,13 +18,12 @@ def read(name):
 def write(name, obj):
     (out/name).write_text(json.dumps(obj, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
 
-write('manifest.json', dict(manifest_version=1, name='七圣召唤单局助手', version='0.17.0',
+write('manifest.json', dict(manifest_version=1, name='七圣召唤单局助手', version='0.18.0',
       bgi_version='0.68.0', authors=[dict(name='luomanzha', links='https://github.com/luomanzha')],
-      description='单人 NPC 对局，限优菈、丘丘岩盔王、黑蛇骑士。默认等待手动进入初始手牌。简中键鼠 1920×1080，F8 停止。',
+      description='单人 NPC 对局，限优菈、丘丘岩盔王、黑蛇骑士。从五张初始手牌自动换牌、出战并打牌至结算。简中键鼠 1920×1080，F8 停止。',
       main='main.js', settings_ui='settings.json'))
 settings = json.loads((src/'settings.json').read_text(encoding='utf-8'))
 settings[0]['default'] = '等待开局'
-settings.insert(1,dict(name='replaceBuiltin',type='checkbox',label='替换内置七圣召唤（需适配版客户端，仅读取「打牌」组的此项，先选 AI11 牌组）',default=False))
 write('settings.json',settings)
 
 def module(name, text, exports):

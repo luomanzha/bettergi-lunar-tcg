@@ -24,16 +24,14 @@ Object.assign(globalThis,{
 });
 await start();assert.match(last,/检查通过/);assert.equal(captures,3);assert.equal(closed,3);assert.equal(disposed,1);
 console.log('PASS pilot, waiting, opening detection, check-only and disposal');
-// A hosted duel must ignore the interactive options and obey its parent token.
-settings={lunarSingleDuel:true,mode:'酒馆挑战',travel:true,checkOnly:true,parentToken:{IsCancellationRequested:true}};
-await assert.rejects(start(),/已请求停止/);
-assert.equal(captures,3);
-settings.parentToken.IsCancellationRequested=false;
-let clock=0;
-const now=Date.now;
-Date.now=()=>clock;
-globalThis.sleep=async ms=>{clock+=ms};
-globalThis.captureGameRegion=()=>({SrcMat:{Cols:1920,Rows:1080},Dispose(){},DeriveCrop(){return {Dispose(){},Find(){return {Width:0,Dispose(){}}}}}});
-try {await assert.rejects(start(),/等待初始手牌超时/)} finally {Date.now=now}
-assert.ok(clock>=91000&&clock<92000);assert.equal(disposed,3);
-console.log('PASS hosted cancellation and opening timeout');
+assert.ok(!JSON.parse(fs.readFileSync(new URL('settings.json',root))).some(x=>x.name==='replaceBuiltin'));
+assert.ok(!fs.readFileSync(new URL('src/session.js',root),'utf8').includes('runTask('));
+settings={mode:'起手接管',checkOnly:true};
+captures=1;closed=0;
+await start();assert.match(last,/检查通过/);assert.equal(closed,2);
+settings={mode:'起手接管'};captures=0;
+await assert.rejects(start(),/请停在初始手牌/);assert.equal(captures,1);
+let released=false;
+globalThis.dispatcher={GetLinkedCancellationTokenSource:()=>({IsCancellationRequested:true,Dispose(){released=true}})};
+await assert.rejects(start(),/已请求停止/);assert.ok(released);assert.equal(captures,1);
+console.log('PASS immediate opening, wrong screen and cancellation');
