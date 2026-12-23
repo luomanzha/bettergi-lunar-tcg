@@ -24,3 +24,16 @@ Object.assign(globalThis,{
 });
 await start();assert.match(last,/检查通过/);assert.equal(captures,3);assert.equal(closed,3);assert.equal(disposed,1);
 console.log('PASS pilot, waiting, opening detection, check-only and disposal');
+// A hosted duel must ignore the interactive options and obey its parent token.
+settings={lunarSingleDuel:true,mode:'酒馆挑战',travel:true,checkOnly:true,parentToken:{IsCancellationRequested:true}};
+await assert.rejects(start(),/已请求停止/);
+assert.equal(captures,3);
+settings.parentToken.IsCancellationRequested=false;
+let clock=0;
+const now=Date.now;
+Date.now=()=>clock;
+globalThis.sleep=async ms=>{clock+=ms};
+globalThis.captureGameRegion=()=>({SrcMat:{Cols:1920,Rows:1080},Dispose(){},DeriveCrop(){return {Dispose(){},Find(){return {Width:0,Dispose(){}}}}}});
+try {await assert.rejects(start(),/等待初始手牌超时/)} finally {Date.now=now}
+assert.ok(clock>=91000&&clock<92000);assert.equal(disposed,3);
+console.log('PASS hosted cancellation and opening timeout');

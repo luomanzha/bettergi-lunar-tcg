@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 const direct=typeof duelBridge!=='undefined';
-let hook=null,tokenSource=null,stopped=false,lastFrame='',currentStep='启动';
+let hook=null,hostToken=null,tokenSource=null,stopped=false,lastFrame='',currentStep='启动';
 function trace14(s){file.WriteTextSync('trial.log',new Date().toISOString()+' '+s+'\n',true)}
 function status14(s){currentStep=s;log.info(s);trace14(s)}
 function guard(){
  if(direct)duelBridge.Guard();
- if(stopped||tokenSource?.IsCancellationRequested)throw Error('已请求停止');
+ if(stopped||hostToken?.IsCancellationRequested||tokenSource?.IsCancellationRequested)throw Error('已请求停止');
 }
 async function pulse14(){guard()}
 async function delay14(ms){await sleep(ms);guard()}
@@ -28,10 +28,13 @@ async function waitOpening(timeout){
  }
 }
 async function run(){
- const {mode,protect,check,target}=config(direct?{checkOnly:duelBridge.CheckOnly}:typeof settings==='undefined'?{}:settings||{});
+ const opts=direct?{checkOnly:duelBridge.CheckOnly}:typeof settings==='undefined'?{}:settings||{};
+ const hosted=opts.lunarSingleDuel===true;
+ hostToken=hosted?opts.parentToken:null;
+ const {mode,protect,check,target}=config(hosted?{mode:'等待开局',protect:opts.protect}:opts);
  if(!direct){
   setGameMetrics(1920,1080);
-  if(typeof dispatcher!=='undefined'&&typeof dispatcher.GetLinkedCancellationTokenSource==='function')tokenSource=dispatcher.GetLinkedCancellationTokenSource();
+  if(typeof dispatcher!=='undefined'&&dispatcher.GetLinkedCancellationTokenSource!=null)tokenSource=dispatcher.GetLinkedCancellationTokenSource();
   hook=new KeyMouseHook();hook.OnKeyDown(k=>{if(['F8','Tab','LWin','RWin','Menu','LMenu','RMenu'].includes(String(k)))stopped=true},true);
  }
  status14(mode+' · '+(check?'只读检查':'单局')+' · 请保持原神在前台，按 F8 停止');
@@ -41,8 +44,8 @@ async function run(){
   if(target.autoTavern)await gotoTavern14();
   await enter14(target);
  }
- status14(mode==='等待开局'?'请在五分钟内手动进入单人对局，停在初始手牌':'检查初始手牌');
- await waitOpening(target?90000:mode==='等待开局'?300000:0);
+ status14(hosted?'LunarTCG 接管 · 等待初始手牌（90 秒）':mode==='等待开局'?'请在五分钟内手动进入单人对局，停在初始手牌':'检查初始手牌');
+ await waitOpening(hosted||target?90000:mode==='等待开局'?300000:0);
  if(check){status14('检查通过，已识别初始手牌，未操作游戏');return}
  let started=false;
  status14('已确认起手画面，开始自动打牌');
@@ -56,7 +59,7 @@ async function run(){
    const key=mode+' '+fingerprint(f);if(lastFrame!==key){trace14(key);lastFrame=key}return f;
   },sleep:delay14,status:status14,note:trace14,click:(x,y)=>tap14(x,y,15),
   move:(x,y)=>{guard();moveMouseTo(x,y)},down:()=>{guard();leftButtonDown()},up:()=>leftButtonUp()});
- if(target)await finishNative();else status14('对局结束，请自行查看结果和退出');
+ if(target)await finishNative();else status14(hosted?'对局结束，已交还调用方':'对局结束，请自行查看结果和退出');
 }
 try{await run()}
 catch(e){const message='已停止 · '+currentStep+' · '+String(e.message||e).slice(0,160);log.info(message);trace14(message);throw Error(message)}
