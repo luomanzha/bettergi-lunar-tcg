@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><UseAppHost>false</UseAppHost><NoWarn>CA1416</NoWarn></PropertyGroup>
+<ItemGroup><Reference Include="lib/*.dll" /></ItemGroup>
+</Project>

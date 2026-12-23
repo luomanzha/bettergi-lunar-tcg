@@ -1,0 +1,10 @@
+lib/
+dist/
+test/
+results/
+obj/
+bin/
+__pycache__/
+*.dll
+*.log
+*.zip
