@@ -35,6 +35,13 @@ async function suite(){
  z=await trace([...tuning.slice(0,2),...repeat({phase:'expand',cards:[{id:332059,x:880,y:1085}]})]);ok(z.err.includes('坐标')&&z.released===0,'outside');
  const wrong=await trace([...repeat(turn(8,3,[311302])),...repeat({phase:'expand',cards:[{id:311302,x:960,y:850}]}),...repeat({phase:'play',id:311302,marked:1,confirm})]);
  ok(wrong.err.includes('对象')&&wrong.clicks.length===1,'wrong role');
+ const incomplete={...open,cards:open.cards.slice(1)};
+ eq(plan(incomplete,startState()),null);
+ eq((await trace([...repeat(incomplete),over],{raw:true})).clicks,[]);
+ const broken=await trace([open,{phase:'unknown'},open,over],{raw:true,fan:true});
+ eq(broken.clicks,[]);
+ const delayed=await trace([...repeat({...skill,energy:2}),{phase:'unknown'},...repeat({phase:'skillDialog',action:5}),over]);
+ eq(delayed.err,'');eq(delayed.clicks,[[1820,960],[1820,960]]);
  const mismatch=await trace([...repeat(skill),...repeat({phase:'skillDialog',action:3})]);ok(mismatch.err&&mismatch.clicks.length===1,'wrong skill');
  const forced=await trace([...repeat({...pick,hp:[0,10,12],marked:1,ready:true}),over]);eq(forced.clicks,[[1822,960]]);
  const retry=await trace([...repeat(end,5),end2,over]);eq(retry.clicks,[[80,470],[80,470],[302,540]]);

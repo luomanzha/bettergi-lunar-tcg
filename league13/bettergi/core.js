@@ -211,8 +211,9 @@ function plan(f,s,specialChallenge=false){
  const choose11=o=>choose(o,model.weights),a=f.active;
  if(f.phase==='over')return {kind:'stop'};
  if(f.phase==='mulligan'&&s.phase==='start'){
+  if(f.cards.length!==5)return null;
   const hand=f.cards.map(c=>c.id);
-  const mask=hand.length===5?choose11({round:0,hand,legal:Array.from({length:32},(_,j)=>58+j)})-58:0;
+  const mask=choose11({round:0,hand,legal:Array.from({length:32},(_,j)=>58+j)})-58;
   return {kind:'mulligan',indices:hand.flatMap((id,j)=>mask&(1<<j)?[j]:[])};
  }
  if(f.phase==='pick'){
@@ -476,21 +477,24 @@ function observe(mode='scan',only=null){
   }
   if(mode==='skillDialog'){
    const t=regionText(r,49,95,360,177);
-   const action=['普通攻击','元素战技','元素爆发'].findIndex(n=>t.includes(n))+3;
-   if(action>=3)return {phase:'skillDialog',action};
+   const actions=[['普通攻击','西风剑术·宗室'],['元素战技','冰潮的涡旋'],['元素爆发','凝浪之光剑']]
+    .flatMap((names,i)=>names.some(n=>t.includes(n))?[i+3]:[]);
+   if(actions.length>1)return {phase:'unknown'};
+   if(actions.length===1)return {phase:'skillDialog',action:actions[0]};
   }
   const tune=hit('tune',0,540,1920,540,.9);if(tune)return {phase:'tune',confirm:tune};
   const confirm=hit('confirm',0,650,1920,430,.87);
-  if(confirm){   if(mode==='mulligan'&&mulliganTitle(r))return {phase:'mulligan',cards:[],confirm};
+  if(confirm){
+   if(mode==='mulligan')return near(confirm,{x:960,y:948},55)&&mulliganTitle(r)?{phase:'mulligan',cards:[],confirm}:{phase:'unknown'};
+   if(mode==='scan'&&near(confirm,{x:960,y:948},55)&&mulliganTitle(r)){
+    const cards=cardsAt(readPixels(m,'open'),'open');
+    return cards.length===5?{phase:'mulligan',cards,confirm}:{phase:'unknown'};
+   }
    const dice=orderedDice(['anemo','cryo','geo','hydro','dendro','pyro','electro','omni'].flatMap(name=>hit('roll_'+name,80,70,1760,855,.80,true).map(q=>({...q,name}))));
    if(dice)return {phase:'roll',dice,confirm};
    if(mode==='scan'&&near(confirm,{x:960,y:948},60)&&regionText(r,700,120,520,160).includes('重投')){
     const fallback=rollColors(readPixels(m,'mask'));
     return fallback?{phase:'roll',dice:fallback,confirm}:{phase:'unknown'};
-   }
-   if(mode==='scan'||mode==='mulligan'){
-    const p=readPixels(m,'open'),cards=cardsAt(p,'open');
-    if(cards.length===5||mulliganTitle(r))return {phase:'mulligan',cards,confirm};
    }
    return {phase:'modal',confirm};
   }
@@ -643,13 +647,22 @@ async function pilot(io){
    throw Error('未识别回合结束文字');
   }
   if(kind==='skill'){
-   await press(f,p);await pause(1100);const q=await look('skillDialog');if(ack(f,p,q))return;
-   await pause(190);const z=await look('skillDialog');
-   if(q.phase==='skillDialog'&&q.action===p.action&&consistent(q,z)){await press(z,p);return}
+   await press(f,p);await pause(1100);
    const selected=v=>{if(v.phase!=='turn'||v.active!==f.active||v.count!==f.count||!same(f.hp,v.hp))return false;
     const change=f.buttons.map((b,i)=>dist(b,v.buttons[i])),k=p.action-3;
     return change[k]>16&&change.every((x,i)=>i===k||x<change[k]*.72)&&dist(f.panel,v.panel)>12};
-   requireState(consistent(q,z)&&selected(q)&&selected(z)&&dist(q.panel,z.panel)<9,'未确认技能预览');await press(z,p);return;
+   let q=null;
+   for(let i=0;i<6;i++){
+    if(i)await pause(240);
+    const z=await look('skillDialog',null,true);
+    if(z.phase==='over')return 'over';
+    if(ack(f,p,z))return;
+    if(z.phase==='skillDialog')requireState(z.action===p.action,'技能预览不符');
+    else requireState(['turn','unknown'].includes(z.phase),'技能预览异常');
+    if(consistent(q,z)&&(z.phase==='skillDialog'||(selected(q)&&selected(z)&&dist(q.panel,z.panel)<9))){await press(z,p);return}
+    q=z;
+   }
+   throw Error('未确认技能预览，已停止');
   }
   requireState(kind==='tune'||kind==='card','未知动作');
   await press(f,{x:960,y:io.fan?995:1030});await pause(880);
@@ -727,7 +740,7 @@ async function pilot(io){
   if(f.phase==='over'){note('已识别对局结束，等待核实结果');return}
   requireState(f.phase!=='blocked','骰子不足');
   requireState(io.now()-last<(pending?85000:95000),'等待局面变化超时');
-  if(io.fan&&f.phase==='unknown')continue;
+  if(io.fan&&f.phase==='unknown'){if(s.phase==='start')prev=null;continue;}
   if(!consistent(prev,f)||f.time-prev.time>11500){prev=f;continue}
   prev=f;
   if(s.phase==='start'&&f.phase!=='mulligan'){note('等待起手换牌');continue}

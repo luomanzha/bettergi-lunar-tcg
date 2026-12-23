@@ -11,7 +11,7 @@ async function pulse14(){guard()}
 async function delay14(ms){await sleep(ms);guard()}
 function config(opts){
  const mode=String(opts.mode??'起手接管');
- if(!['起手接管','等待开局','酒馆挑战'].includes(mode))throw Error('启动方式无效');
+ if(!['起手接管','等待开局','仅前往猫尾酒馆','酒馆挑战'].includes(mode))throw Error('启动方式无效');
  function flag(k){const x=opts[k];if(x==null||x===false||x==='false')return false;
   if(x===true||x==='true')return true;throw Error('请检查开关设置')}
  const protect=flag('protect'),check=flag('checkOnly');
@@ -28,24 +28,27 @@ async function waitOpening(timeout){
  }
 }
 async function run(){
+ hook=null;tokenSource=null;stopped=false;lastFrame='';currentStep='启动';
  const {mode,protect,check,target}=config(direct?{checkOnly:duelBridge.CheckOnly}:typeof settings==='undefined'?{}:settings||{});
  if(!direct){
   setGameMetrics(1920,1080);
   if(typeof dispatcher!=='undefined'&&dispatcher.GetLinkedCancellationTokenSource!=null)tokenSource=dispatcher.GetLinkedCancellationTokenSource();
   hook=new KeyMouseHook();hook.OnKeyDown(k=>{if(['F8','Tab','LWin','RWin','Menu','LMenu','RMenu'].includes(String(k)))stopped=true},true);
  }
- status14(mode+' · '+(check?'只读检查':'单局')+' · 请保持原神在前台，按 F8 停止');
+ const travelOnly=mode==='仅前往猫尾酒馆';
+ status14(mode+' · '+(check?'只读检查':travelOnly?'导航':'单局')+' · 请保持原神在前台，按 F8 停止');
  await delay14(1000);
- if(target){
+ if(target||travelOnly){
   if(check){await expect14([1070,458,475,156],/小王子/,5000);status14('检查通过，已识别小王子，未操作游戏');return}
-  if(target.autoTavern)await gotoTavern14();
+  if(travelOnly||target.autoTavern)await gotoTavern14();
+  if(travelOnly){status14('已到猫尾酒馆，已识别小王子，导航结束');return}
   await enter14(target);
  }
  status14(mode==='等待开局'?'等待五张初始手牌（最多五分钟），识别后自动换牌和打牌，请勿点击':'检查初始手牌');
  await waitOpening(target?90000:mode==='等待开局'?300000:0);
- if(check){status14('检查通过，已识别初始手牌，未操作游戏');return}
+ if(check){status14('检查通过，已识别初始手牌标题和确定按钮，未操作游戏');return}
  let started=false;
- status14('已确认起手画面，开始自动打牌');
+ status14('已确认起手画面，等待识别全部五张牌');
  await pilot({fan:true,specialChallenge:protect,now:()=>Date.now(),permit:()=>{guard();return 1},pulse:pulse14,
   capture(mode,id){
    guard();const f=observe(mode,id);
@@ -64,5 +67,6 @@ finally{
  try{hook?.Dispose()}finally{
   tokenSource?.Dispose();
   for(const {img,ro} of resources.values()){ro.TemplateImageGreyMat.Dispose();img.Dispose()}
+  resources.clear();
  }
 }
