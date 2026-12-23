@@ -17,10 +17,22 @@ async function gotoTavern14(){
   b=locate();if(near(a,b,12))break;
   a=b;b=null;await delay14(300);
  }
- if(!b)throw Error('未确认猫尾酒馆图标');
+ async function tavern(area){
+  const rows=(await read14(area)).filter(v=>/^猫尾酒馆[>＞]?$/.test(v.t));
+  return rows.length===1?rows[0]:null;
+ }
+ if(!b){
+  const list=[1310,100,240,880];
+  const first=await tavern(list);await delay14(250);b=await tavern(list);
+  if(!near(first,b,12))throw Error('未确认猫尾酒馆图标或名称');
+  trace14('确认猫尾酒馆列表文字 '+b.x+','+b.y);
+ }
  await tap14(b.x,b.y,850);
  const tp=await expect14([1490,935,411,142],/^传送$/,3500);
- await delay14(250);if(!near(tp,await expect14([1490,935,411,142],/^传送$/,1500),12))throw Error('传送按钮位置变化');
+ const header=[1400,30,510,210];
+ const destination=await tavern(header);await delay14(250);
+ if(!near(destination,await tavern(header),12))throw Error('未确认传送目的地为猫尾酒馆');
+ if(!near(tp,await expect14([1490,935,411,142],/^传送$/,1500),12))throw Error('传送按钮位置变化');
  status14('传送到猫尾酒馆');await tap14(tp.x,tp.y,2600);
  await expect14(party,/[一-鿿]{2}/,32000);await delay14(1200);
  status14('走近小王子 · 等待对话提示');
